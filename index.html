@@ -2082,7 +2082,7 @@ async function processMarkerId(id){
    A manual mark is saved on the user as marks['YYYY-MM-DD'] = 0 | 1 | 2
    and takes priority over the scan. 1 = full day, 2 = half day.
    Salary: counted from each user's start day to the day before it next month.
-   Daily rate = monthly salary / non-Sunday days in that period. */
+   Daily rate = monthly salary / total days in that period (30 or 31). Sundays are paid automatically. */
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 let attM = new Date().getMonth(), attY = new Date().getFullYear();
@@ -2107,13 +2107,14 @@ function salaryFor(u, y, m){
   const next = new Date(y, m+1, 1);
   const end = sd === 1 ? new Date(y, m, daysIn(y,m))
     : new Date(next.getFullYear(), next.getMonth(), Math.min(sd, daysIn(next.getFullYear(), next.getMonth())) - 1);
-  let work = 0, units = 0;
+  let total = 0, units = 0;
   for(const d = new Date(start); d <= end; d.setDate(d.getDate()+1)){
-    if(d.getDay() !== 0) work++;
+    total++;                                   // period ke saare din (30 ya 31)
+    if(d.getDay() === 0) units += 1;           // Sunday hamesha paid
     const v = getMark(u, dateKey(d.getFullYear(), d.getMonth(), d.getDate()));
-    if(v) units += v === 2 ? 0.5 : 1;
+    if(v) units += v === 2 ? 0.5 : 1;          // present = 1, half day = 0.5
   }
-  return { units, pay: work ? (Number(u.salary)||0) / work * units : 0, start, end };
+  return { units, pay: total ? (Number(u.salary)||0) / total * units : 0, start, end };
 }
 
 function renderSheet(){
@@ -2125,7 +2126,7 @@ function renderSheet(){
   $('attAdminBtn').textContent = admin ? 'Exit admin' : 'Admin';
   $('attMonth').value = attM; $('attYear').value = attY;
   $('attNote').textContent = admin
-    ? 'Admin can change any day and edit salaries. Unticked Sundays are ignored; ticked Sundays add to salary. To add someone, use the Add user tab.'
+    ? 'Admin can change any day and edit salaries. Sundays are paid automatically; a ticked Sunday adds one extra day. To add someone, use the Add user tab.'
     : (isCurrent ? "Badge scans fill this sheet automatically. You can only change today's mark; past days are locked."
                  : "View only. Select the current month and year to mark today's attendance.");
   const el = $('attSheet');
