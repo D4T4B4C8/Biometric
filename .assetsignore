@@ -1,0 +1,14 @@
+node_modules
+.git
+.wrangler
+.dev.vars
+netlify
+cloudflare
+wrangler.toml
+netlify.toml
+package.json
+package-lock.json
+README.md
+CLOUDFLARE.md
+.assetsignore
+.gitignore
